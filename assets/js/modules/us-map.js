@@ -1,7 +1,7 @@
 /**
  * us-map.js
  * United States map — one proportional, numbered circle per represented
- * state, drawn with Leaflet over a light CartoDB basemap for real
+ * state, drawn with Leaflet over a light OpenFreeMap (Positron) basemap for real
  * geographic context (state totals only — see data/attendees.json meta
  * notes on why city-level detail isn't available outside South Carolina).
  */
@@ -10,7 +10,7 @@ import {
   prefersReducedMotion,
   scaleRadius,
   numberedDivIcon,
-  attachTileFallback,
+  addBasemap,
   showMapFallback
 } from "./map-utils.js";
 
@@ -46,19 +46,14 @@ export function renderUSMap(data, frameId, statusId) {
       scrollWheelZoom: false
     }).setView([38.2, -95.5], 4);
 
-    const tiles = L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-      { attribution: "&copy; OpenStreetMap &copy; CartoDB", maxZoom: 10 }
-    ).addTo(map);
-
-    attachTileFallback(map, tiles, frame, () => {
+    addBasemap(map, { maxZoom: 10, onFail: () => {
       try { map.remove(); } catch (e) { /* ignore — we're already showing a fallback */ }
       showMapFallback(
         frame,
         "The map imagery couldn't load right now (this requires an internet connection). " +
         "See the Community Rankings table below for the same registration data."
       );
-    });
+    } });
 
     const maxCount = Math.max(...data.states.map((s) => s.count));
 

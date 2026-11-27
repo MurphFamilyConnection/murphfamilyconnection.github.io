@@ -116,7 +116,7 @@ pages.
 
 All four maps — United States, South Carolina, Calhoun County, and
 Orangeburg County — use [Leaflet](https://leafletjs.com/) over a light
-CartoDB basemap for real geographic context. The map frame itself carries
+OpenFreeMap (Positron) basemap for real geographic context. The map frame itself carries
 the blue treatment too: a 2px Royal Blue border with a 4px gold top
 accent, tying the frame to the marker style. Markers are numbered circles:
 
@@ -142,7 +142,7 @@ county boundary as a subtle blue-outlined, lightly-tinted polygon beneath
 the markers — **not hand-drawn**. The boundary geometry comes from Census
 TIGER/Line data via the `us-atlas` npm package, extracted once and bundled
 locally as `data/sc-counties.geojson` (~3&nbsp;KB, both counties), so the
-county maps have no extra CDN dependency beyond the same Leaflet/CartoDB
+county maps have no extra CDN dependency beyond the same Leaflet/OpenFreeMap
 tiles the other two maps already use. See `README.md` → "County Map
 Boundary Source" for how to re-extract or add another county later.
 

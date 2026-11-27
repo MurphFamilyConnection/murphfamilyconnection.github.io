@@ -12,7 +12,7 @@ import {
   prefersReducedMotion,
   scaleRadius,
   numberedDivIcon,
-  attachTileFallback,
+  addBasemap,
   showMapFallback
 } from "./map-utils.js";
 import { CONFIG } from "./config.js";
@@ -86,19 +86,14 @@ export async function renderCountyMap(options) {
       scrollWheelZoom: false
     });
 
-    const tiles = L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-      { attribution: "&copy; OpenStreetMap &copy; CartoDB", maxZoom: 13 }
-    ).addTo(map);
-
-    attachTileFallback(map, tiles, frame, () => {
+    addBasemap(map, { maxZoom: 13, onFail: () => {
       try { map.remove(); } catch (e) { /* already showing a fallback */ }
       showMapFallback(
         frame,
         "The map imagery couldn't load right now (this requires an internet connection). " +
         "See the Community Rankings table below for the same registration data."
       );
-    });
+    } });
 
     const boundary = L.geoJSON(feature, {
       style: {

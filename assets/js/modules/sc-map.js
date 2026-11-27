@@ -1,7 +1,7 @@
 /**
  * sc-map.js
  * South Carolina map — one proportional, numbered circle per represented
- * community, drawn with Leaflet over a light CartoDB basemap. St. Matthews
+ * community, drawn with Leaflet over a light OpenFreeMap (Positron) basemap. St. Matthews
  * and Orangeburg are shown in a distinct color and permanently labeled.
  */
 import {
@@ -10,7 +10,7 @@ import {
   scaleRadius,
   numberedDivIcon,
   communityLabelTooltip,
-  attachTileFallback,
+  addBasemap,
   showMapFallback
 } from "./map-utils.js";
 
@@ -44,19 +44,14 @@ export function renderSCMap(data, frameId, statusId) {
       scrollWheelZoom: false
     }).setView([33.8, -80.9], 7);
 
-    const tiles = L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-      { attribution: "&copy; OpenStreetMap &copy; CartoDB", maxZoom: 13 }
-    ).addTo(map);
-
-    attachTileFallback(map, tiles, frame, () => {
+    addBasemap(map, { maxZoom: 13, onFail: () => {
       try { map.remove(); } catch (e) { /* ignore — we're already showing a fallback */ }
       showMapFallback(
         frame,
         "The map imagery couldn't load right now (this requires an internet connection). " +
         "See the Community Rankings table below for the same registration data."
       );
-    });
+    } });
 
     const communities = data.southCarolinaCommunities;
     const maxCount = Math.max(...communities.map((c) => c.count));

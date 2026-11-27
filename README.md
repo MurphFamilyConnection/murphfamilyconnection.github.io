@@ -121,7 +121,7 @@ All four maps — United States, South Carolina, Calhoun County, and
 Orangeburg County — are drawn with [Leaflet](https://leafletjs.com/) (see
 `assets/js/modules/us-map.js`, `sc-map.js`, `county-map.js` +
 `calhoun-map.js`/`orangeburg-map.js`, and the shared helpers in
-`map-utils.js`) over a light CartoDB basemap, loaded at runtime from a
+`map-utils.js`) over a light OpenFreeMap (Positron) basemap, loaded at runtime from a
 CDN — so an internet connection is required to view the maps (the
 surrounding page and Google Form still work without it). Markers are
 numbered, proportionally-sized circles with a gold ring (not shaded/heat-
@@ -140,7 +140,7 @@ TIGER/Line data, distributed as TopoJSON by the
 (`counties-10m.json`), converted to GeoJSON and trimmed to just these two
 counties (FIPS `45017` Calhoun, `45075` Orangeburg). The result is bundled
 locally at `data/sc-counties.geojson` (~3 KB) so the county maps have no
-CDN dependency beyond the same Leaflet/CartoDB tiles the other maps
+CDN dependency beyond the same Leaflet/OpenFreeMap basemap the other maps
 already use.
 
 To add another South Carolina county map later:

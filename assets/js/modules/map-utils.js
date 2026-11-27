@@ -88,3 +88,110 @@ export function showMapFallback(frame, message) {
   frame.innerHTML =
     '<p class="map-error" role="status">' + message + "</p>";
 }
+
+/* ---------------------------------------------------------------------- */
+/* Basemap                                                                 */
+/* ---------------------------------------------------------------------- */
+
+export const BASEMAP = {
+  styleUrl: "https://tiles.openfreemap.org/styles/positron",
+  attribution:
+    '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
+    '&copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> ' +
+    'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  rasterUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  rasterAttribution:
+    '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+};
+
+const VENDOR_BASE = new URL("../../vendor/", import.meta.url);
+let maplibrePromise = null;
+
+function loadClassicScript(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src;
+    el.async = true;
+    el.onload = () => resolve();
+    el.onerror = () => reject(new Error("Failed to load " + src));
+    document.head.appendChild(el);
+  });
+}
+
+function supportsWebGL() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(window.WebGLRenderingContext &&
+      (c.getContext("webgl2") || c.getContext("webgl")));
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Loads MapLibre GL (ES module) and the Leaflet bridge plugin once per page. */
+function loadMaplibre() {
+  if (!maplibrePromise) {
+    maplibrePromise = (async () => {
+      const ml = await import(new URL("maplibre-gl/maplibre-gl.mjs", VENDOR_BASE).href);
+      // The Leaflet bridge is a classic script that reads window.maplibregl.
+      window.maplibregl = window.maplibregl || ml;
+      if (!L.maplibreGL) {
+        await loadClassicScript(new URL("maplibre-gl-leaflet/leaflet-maplibre-gl.js", VENDOR_BASE).href);
+      }
+      if (!L.maplibreGL) { throw new Error("MapLibre Leaflet bridge unavailable"); }
+      return ml;
+    })();
+    maplibrePromise.catch(() => { maplibrePromise = null; });
+  }
+  return maplibrePromise;
+}
+
+/**
+ * Adds the shared light basemap to a Leaflet map.
+ *   maxZoom — same zoom ceiling each map used with its old tile layer.
+ *   onFail  — called if no basemap imagery loads within the timeout, so the
+ *             page can show the plain-text fallback instead of a blank map.
+ */
+export function addBasemap(map, { maxZoom, onFail }) {
+  map.setMaxZoom(maxZoom);
+
+  let settled = false;
+  let removed = false;
+  const succeed = () => {
+    if (!settled) { settled = true; clearTimeout(timer); }
+  };
+  const timer = setTimeout(() => {
+    if (!settled) { settled = true; onFail(); }
+  }, 12000);
+  map.on("remove", () => { removed = true; clearTimeout(timer); });
+
+  const useRaster = () => {
+    if (removed || settled) { return; }
+    const tiles = L.tileLayer(BASEMAP.rasterUrl, {
+      attribution: BASEMAP.rasterAttribution,
+      maxZoom
+    }).addTo(map);
+    tiles.once("load", succeed);
+  };
+
+  if (!supportsWebGL()) { useRaster(); return; }
+
+  loadMaplibre().then(() => new Promise((resolve) => map.whenReady(resolve))).then(() => {
+    if (removed || settled) { return; }
+    const layer = L.maplibreGL({
+      style: BASEMAP.styleUrl,
+      attributionControl: { customAttribution: BASEMAP.attribution }
+    }).addTo(map);
+    const gl = layer.getMaplibreMap();
+    let glLoaded = false;
+    gl.once("load", () => { glLoaded = true; succeed(); });
+    gl.on("error", () => {
+      // Only switch providers if the style itself never loaded; a stray
+      // tile error after load is normal and handled by MapLibre.
+      if (!glLoaded && !settled && !removed) {
+        try { map.removeLayer(layer); } catch (e) { /* ignore */ }
+        useRaster();
+      }
+    });
+  }).catch(useRaster);
+}
